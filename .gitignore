@@ -1,0 +1,45 @@
+# Virtual environments
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment variables
+.env
+.env.*
+
+# Jupyter
+.ipynb_checkpoints/
+
+# VS Code
+.vscode/
+
+# macOS / Windows
+.DS_Store
+Thumbs.db
+
+# Audio uploads
+uploads/
+outputs/
+*.mp3
+*.wav
+*.m4a
+*.ogg
+*.flac
+
+# Archives
+*.zip
+
+# Lambda build artifacts
+lambda_function/
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+
+# Logs
+*.log

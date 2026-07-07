@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Meeting Summarizer</title>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Syne:wght@400;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0d0d;
+      --surface: #141414;
+      --border: #2a2a2a;
+      --accent: #c8f135;
+      --accent-dim: rgba(200, 241, 53, 0.12);
+      --text: #e8e8e8;
+      --muted: #666;
+      --mono: 'IBM Plex Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 3rem 1.5rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+
+    .tag {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+      display: block;
+    }
+
+    h1 {
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: #fff;
+    }
+
+    h1 span { color: var(--accent); }
+
+    .subtitle {
+      margin-top: 0.75rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.85rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2rem;
+      width: 100%;
+      max-width: 680px;
+      margin-bottom: 1.5rem;
+    }
+
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 8px;
+      padding: 2.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--accent);
+      background: var(--accent-dim);
+    }
+
+    .upload-zone input[type="file"] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    .upload-icon {
+      font-size: 2.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .upload-zone p {
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.5rem;
+    }
+
+    .upload-zone .label {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    #file-name {
+      margin-top: 1rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--accent);
+      display: none;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background: var(--accent);
+      color: #000;
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: 0.05em;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+
+    .btn:hover { opacity: 0.88; transform: translateY(-1px); }
+    .btn:active { transform: translateY(0); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    /* Progress */
+    #status-box {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem 2rem;
+      width: 100%;
+      max-width: 680px;
+      margin-bottom: 1.5rem;
+    }
+
+    .status-label {
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      color: var(--accent);
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+
+    .progress-bar-wrap {
+      background: var(--border);
+      border-radius: 4px;
+      height: 4px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 4px;
+      width: 0%;
+      animation: indeterminate 1.5s infinite ease-in-out;
+    }
+
+    @keyframes indeterminate {
+      0% { width: 0%; margin-left: 0; }
+      50% { width: 60%; margin-left: 20%; }
+      100% { width: 0%; margin-left: 100%; }
+    }
+
+    .status-msg {
+      margin-top: 0.75rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    /* Results */
+    #results {
+      display: none;
+      width: 100%;
+      max-width: 680px;
+    }
+
+    .result-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.75rem 2rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .result-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    .result-title {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .copy-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 0.3rem 0.75rem;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .result-text {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      line-height: 1.75;
+      color: #bbb;
+      white-space: pre-wrap;
+      max-height: 320px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border) transparent;
+    }
+
+    .summary-text {
+      font-family: var(--sans);
+      font-size: 0.95rem;
+      line-height: 1.8;
+      color: var(--text);
+      white-space: pre-wrap;
+    }
+
+    .error-box {
+      display: none;
+      background: rgba(255, 80, 80, 0.08);
+      border: 1px solid rgba(255, 80, 80, 0.3);
+      border-radius: 8px;
+      padding: 1rem 1.25rem;
+      font-family: var(--mono);
+      font-size: 0.8rem;
+      color: #ff6b6b;
+      width: 100%;
+      max-width: 680px;
+      margin-bottom: 1rem;
+    }
+
+    footer {
+      margin-top: 3rem;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <span class="tag">// AI-Powered Tool</span>
+  <h1>Meeting <span>Summarizer</span></h1>
+  <p class="subtitle">Upload audio → get transcript + summary</p>
+</header>
+
+<div class="card">
+  <div class="upload-zone" id="drop-zone">
+    <input type="file" id="audio-input" accept=".mp3,.wav,.m4a,.ogg,.flac" />
+    <div class="upload-icon">🎙️</div>
+    <div class="label">Drop audio file here or click to browse</div>
+    <p>Supports mp3, wav, m4a, ogg, flac · Max 100MB</p>
+  </div>
+  <div id="file-name"></div>
+  <button class="btn" id="submit-btn" disabled onclick="submitAudio()">
+    Upload &amp; Summarize
+  </button>
+</div>
+
+<div id="error-box" class="error-box"></div>
+
+<div id="status-box">
+  <div class="status-label">⚙ Processing</div>
+  <div class="progress-bar-wrap"><div class="progress-bar"></div></div>
+  <div class="status-msg" id="status-msg">This may take a few minutes for long recordings…</div>
+</div>
+
+<div id="results">
+  <div class="result-card">
+    <div class="result-header">
+      <span class="result-title">📄 Transcript</span>
+      <button class="copy-btn" onclick="copyText('transcript-content')">Copy</button>
+    </div>
+    <div class="result-text" id="transcript-content"></div>
+  </div>
+  <div class="result-card">
+    <div class="result-header">
+      <span class="result-title">🧾 Summary</span>
+      <button class="copy-btn" onclick="copyText('summary-content')">Copy</button>
+    </div>
+    <div class="summary-text" id="summary-content"></div>
+  </div>
+</div>
+
+<footer>Built with Whisper + BART · No data stored permanently</footer>
+
+<script>
+  const input = document.getElementById('audio-input');
+  const fileNameEl = document.getElementById('file-name');
+  const submitBtn = document.getElementById('submit-btn');
+  const dropZone = document.getElementById('drop-zone');
+
+  input.addEventListener('change', () => {
+    if (input.files[0]) {
+      fileNameEl.textContent = '✔ ' + input.files[0].name;
+      fileNameEl.style.display = 'block';
+      submitBtn.disabled = false;
+    }
+  });
+
+  // Drag and drop
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    const file = e.dataTransfer.files[0];
+    if (file) {
+      input.files = e.dataTransfer.files;
+      fileNameEl.textContent = '✔ ' + file.name;
+      fileNameEl.style.display = 'block';
+      submitBtn.disabled = false;
+    }
+  });
+
+  async function submitAudio() {
+    const file = input.files[0];
+    if (!file) return;
+
+    // Show status
+    document.getElementById('error-box').style.display = 'none';
+    document.getElementById('results').style.display = 'none';
+    document.getElementById('status-box').style.display = 'block';
+    submitBtn.disabled = true;
+
+    const msgs = [
+      'Transcribing audio with Whisper…',
+      'Detecting language…',
+      'Chunking transcript…',
+      'Summarizing content…',
+      'Almost done…'
+    ];
+    let i = 0;
+    const msgEl = document.getElementById('status-msg');
+    const ticker = setInterval(() => {
+      msgEl.textContent = msgs[Math.min(i++, msgs.length - 1)];
+    }, 8000);
+
+    const formData = new FormData();
+    formData.append('audio', file);
+
+    try {
+      const res = await fetch('/process', { method: 'POST', body: formData });
+      const data = await res.json();
+      clearInterval(ticker);
+      document.getElementById('status-box').style.display = 'none';
+
+      if (data.error) {
+        showError(data.error);
+      } else {
+        document.getElementById('transcript-content').textContent = data.transcript;
+        document.getElementById('summary-content').textContent = data.summary;
+        document.getElementById('results').style.display = 'block';
+      }
+    } catch (err) {
+      clearInterval(ticker);
+      document.getElementById('status-box').style.display = 'none';
+      showError('Something went wrong. Check the terminal for errors.');
+    }
+
+    submitBtn.disabled = false;
+  }
+
+  function showError(msg) {
+    const box = document.getElementById('error-box');
+    box.textContent = '⚠ ' + msg;
+    box.style.display = 'block';
+  }
+
+  function copyText(id) {
+    const text = document.getElementById(id).textContent;
+    navigator.clipboard.writeText(text).then(() => alert('Copied!'));
+  }
+</script>
+
+</body>
+</html>
